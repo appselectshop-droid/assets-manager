@@ -116,10 +116,11 @@ const GESTOR_CONSTANCIAS_EMAIL = 'sistemas.3@selectshop.com.mx';
 // de Tickets/Mis Tickets (ver classifyTicketAudience más abajo), mostrada
 // en su lugar en Mis Solicitudes.
 // "Cycle" — sistema de RR.HH. (checador, nómina, portal). Pedido explícito de Lilly (2026-11-17): los tickets de Cycle
-// les llegan a ella, a Dulce y a Lucero, sin importar el apartado. También entran solos desde el kiosko de Cycle
-// (POST /integracion/cycle, más abajo).
+// les llegan a ella, a Dulce y a Luis Araujo, sin importar el apartado. También entran solos desde el kiosko de Cycle
+// (POST /integracion/cycle, más abajo). 2026-11-30 (Lilly): salió Lucero (analista.bi5), entró Luis Araujo (rh.operaciones);
+// ahora que los no reconocidos del kiosko se atienden en Incidencias de Cycle, el ticket aquí queda solo como respaldo.
 const CYCLE_APP_NAME = 'cycle';
-const CYCLE_EMAILS = ['sistemas.3@selectshop.com.mx', 'analista.bi4@selectshop.com.mx', 'analista.bi5@selectshop.com.mx'];
+const CYCLE_EMAILS = ['sistemas.3@selectshop.com.mx', 'analista.bi4@selectshop.com.mx', 'rh.operaciones@selectshop.com.mx'];
 
 const WORKY_APP_NAME = 'worky';
 const WORKY_EMAILS = ['jefa.nominas@selectshop.com.mx', 'nominas.5@selectshop.com.mx', 'nominas.2@selectshop.com.mx'];

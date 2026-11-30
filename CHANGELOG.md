@@ -26,6 +26,11 @@ Cada vez que se haga un cambio relevante (feature, fix, refactor, cambio de infr
 - **Commit(s):** hash(es) corto(s).
 ```
 
+### 2026-11-30 — Tickets de Cycle: sale Lucero, entra Luis Araujo (rh.operaciones)
+- `backend/src/routes/tickets.js`: `CYCLE_EMAILS` (destinatarios de los tickets de la app "Cycle", incluidos los que entran solos del kiosko por `POST /integracion/cycle`) pasa de `[sistemas.3, analista.bi4, analista.bi5]` a `[sistemas.3, analista.bi4, rh.operaciones]`: **sale Lucero (analista.bi5), entra Luis Araujo (rh.operaciones)**; Lilly y Dulce se quedan.
+- Contexto (Lilly, 2026-11-30): en Cycle los "no reconocidos" del kiosko ahora se atienden en Reloj checador → Incidencias; el ticket aquí queda solo como **respaldo**, por eso se ajustó a quién le llega.
+- Solo backend, sin tocar Mongo. `node -c` OK. Despliegue: rebuild + `up -d` del servicio `backend` en el EC2.
+
 ### 2026-11-23 — Pagos: eliminar pagos de las semanas (con restaurar)
 
 Pedido del usuario: "en la parte de pagos quiero poder eliminar pagos que ya se hayan hecho de las semanas".
