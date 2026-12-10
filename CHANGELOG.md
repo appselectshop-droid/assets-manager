@@ -38,6 +38,7 @@ Pedido del usuario: "puedes poner un filtro de tickets porque hay unos que llega
 - Nuevo orden por columna **"Más urgente primero"** (Abierto y En proceso): vencidos → le impide trabajar → prioridad → el que lleva más tiempo esperando. El orden por default no cambia.
 - Solo frontend; sin cambios en backend ni datos. Revisado en el stack local (barra, chips activos, sin errores de consola).
 - Commit(s): 46aab77
+- **Filtro por aplicación** (mismo día, el usuario con captura: "me estorban todos los que dicen checador" — son tickets de Aplicaciones → Worky): select "Aplicación" con *Ocultar X* / *Solo X* para cada app que aparece en los tickets (con cuántos pendientes). La elección se recuerda en el navegador (`localStorage`, `ticketsBoard.appFilter`) para no tener que ocultar el checador cada vez. Commit(s): (pendiente)
 
 ### 2026-11-30 — Tickets de Cycle: sale Lucero, entra Luis Araujo (rh.operaciones)
 - `backend/src/routes/tickets.js`: `CYCLE_EMAILS` (destinatarios de los tickets de la app "Cycle", incluidos los que entran solos del kiosko por `POST /integracion/cycle`) pasa de `[sistemas.3, analista.bi4, analista.bi5]` a `[sistemas.3, analista.bi4, rh.operaciones]`: **sale Lucero (analista.bi5), entra Luis Araujo (rh.operaciones)**; Lilly y Dulce se quedan.

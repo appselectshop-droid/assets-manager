@@ -55,6 +55,14 @@ const urgencyCompare = (a, b) => {
   return new Date(a.createdAt) - new Date(b.createdAt);
 };
 
+// Filtro por aplicación (2026-12-10, pedido del usuario con captura: "me
+// estorban todos los que dicen checador"). Valor: '' (todas), 'solo:<id>' o
+// 'ocultar:<id>'. Se recuerda en este navegador para no tener que volver a
+// ocultar el checador cada vez que se entra.
+const APP_FILTER_KEY = 'ticketsBoard.appFilter';
+const readAppFilter = () => { try { return localStorage.getItem(APP_FILTER_KEY) || ''; } catch { return ''; } };
+const appIdOf = (t) => (t.appRef?._id ? String(t.appRef._id) : '');
+
 export default function TicketsBoard() {
   const { tickets, loading, currentUser, setDetailTarget, assetIdFilter, clearAssetFilter } = useTicketsContext();
   const [typeFilter, setTypeFilter] = useState('');
@@ -67,9 +75,14 @@ export default function TicketsBoard() {
   const [query, setQuery] = useState('');
   const [priorityFilter, setPriorityFilter] = useState('');
   const [signals, setSignals] = useState([]);
+  const [appFilter, setAppFilterState] = useState(readAppFilter);
+  const setAppFilter = (v) => {
+    setAppFilterState(v);
+    try { if (v) localStorage.setItem(APP_FILTER_KEY, v); else localStorage.removeItem(APP_FILTER_KEY); } catch { /* sin storage */ }
+  };
   const toggleSignal = (k) => setSignals((prev) => (prev.includes(k) ? prev.filter((x) => x !== k) : [...prev, k]));
-  const clearFilters = () => { setQuery(''); setPriorityFilter(''); setSignals([]); };
-  const hasFilters = !!(query.trim() || priorityFilter || signals.length);
+  const clearFilters = () => { setQuery(''); setPriorityFilter(''); setSignals([]); setAppFilter(''); };
+  const hasFilters = !!(query.trim() || priorityFilter || signals.length || appFilter);
   const [searchParams] = useSearchParams();
   const scope = searchParams.get('scope') === 'mios' ? 'mios' : 'todos';
 
@@ -79,16 +92,32 @@ export default function TicketsBoard() {
 
   const scopedTickets = scope === 'mios' ? tickets.filter((t) => t.assignedTo?._id === currentUser.id) : tickets;
   const typedTickets = typeFilter ? scopedTickets.filter((t) => t.ticketType === typeFilter) : scopedTickets;
+  // Aplicaciones que de verdad aparecen en los tickets (con cuántos pendientes).
+  const apps = useMemo(() => {
+    const map = new Map();
+    scopedTickets.forEach((t) => {
+      const id = appIdOf(t);
+      if (!id) return;
+      const a = map.get(id) || { id, name: t.appRef.name || 'Aplicación', open: 0 };
+      if (t.status === 'abierto' || t.status === 'en_proceso') a.open += 1;
+      map.set(id, a);
+    });
+    return [...map.values()].sort((a, b) => b.open - a.open || a.name.localeCompare(b.name, 'es'));
+  }, [scopedTickets]);
+  const [appMode, appId] = appFilter ? appFilter.split(':') : ['', ''];
+  const appFilterName = apps.find((a) => a.id === appId)?.name;
   const visibleTickets = useMemo(() => {
     const words = norm(query).split(/\s+/).filter(Boolean);
     const active = SIGNALS.filter((sg) => signals.includes(sg.key));
     return typedTickets.filter((t) => {
+      if (appMode === 'ocultar' && appIdOf(t) === appId) return false;
+      if (appMode === 'solo' && appIdOf(t) !== appId) return false;
       if (priorityFilter && priorityOf(t) !== priorityFilter) return false;
       if (active.some((sg) => !sg.test(t))) return false;
       if (words.length) { const hay = searchText(t); if (!words.every((w) => hay.includes(w))) return false; }
       return true;
     });
-  }, [typedTickets, query, priorityFilter, signals]);
+  }, [typedTickets, query, priorityFilter, signals, appMode, appId]);
   // Cuántos tickets pendientes (abierto/en proceso) cumplen cada señal, con
   // los demás filtros de tipo/alcance aplicados — para el número del chip.
   const signalCounts = useMemo(() => {
@@ -218,6 +247,23 @@ export default function TicketsBoard() {
           <option value="">Prioridad: todas</option>
           {PRIORITY_ORDER.map((p) => <option key={p} value={p}>{PRIORITY_CONFIG[p].label}</option>)}
         </select>
+        {(apps.length > 0 || appFilter) && (
+          <select
+            className={`${styles.filterSelect} ${appFilter ? styles.filterSelectOn : ''}`}
+            aria-label="Filtrar por aplicación"
+            value={appFilter}
+            onChange={(e) => setAppFilter(e.target.value)}
+          >
+            <option value="">Aplicación: todas</option>
+            {appFilter && !appFilterName && <option value={appFilter}>Aplicación guardada (sin tickets ahora)</option>}
+            <optgroup label="Ocultar">
+              {apps.map((a) => <option key={`o${a.id}`} value={`ocultar:${a.id}`}>Ocultar {a.name} ({a.open})</option>)}
+            </optgroup>
+            <optgroup label="Ver solo">
+              {apps.map((a) => <option key={`s${a.id}`} value={`solo:${a.id}`}>Solo {a.name} ({a.open})</option>)}
+            </optgroup>
+          </select>
+        )}
         <div className={styles.filterChips}>
           {SIGNALS.map((sg) => {
             const on = signals.includes(sg.key);

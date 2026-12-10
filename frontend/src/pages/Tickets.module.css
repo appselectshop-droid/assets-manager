@@ -198,6 +198,7 @@
   font-size: 0.8rem; font-weight: 600; font-family: inherit;
   background: var(--surface); color: var(--text-2); cursor: pointer;
 }
+.filterSelectOn { background: var(--tint-amber); border-color: var(--c-amber); color: var(--badge-amber-text); }
 .filterSelect:focus-visible { outline: 2px solid #0d9488; outline-offset: 1px; }
 .filterChips { display: flex; gap: 0.4rem; flex-wrap: wrap; }
 .filterChip {
@@ -625,7 +626,7 @@
   .tab:hover { background: #2c2e33; color: #eee; }
   .filterSearch, .filterSelect, .filterChip { background: #17181b; border-color: #2c2e33; color: #ccc; }
   .filterChip:hover { background: #2c2e33; }
-  .filterChipOn { background: #2a2410; border-color: #a16207; color: #fbbf24; }
+  .filterChipOn, .filterSelectOn { background: #2a2410; border-color: #a16207; color: #fbbf24; }
   .filterChipCount { background: #2c2e33; color: #aaa; }
   .barTrack { background: #2c2e33; }
   .feedItem:hover { background: #132320; }
