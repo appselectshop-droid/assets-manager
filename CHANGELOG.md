@@ -26,6 +26,19 @@ Cada vez que se haga un cambio relevante (feature, fix, refactor, cambio de infr
 - **Commit(s):** hash(es) corto(s).
 ```
 
+### 2026-12-10 — Tickets: filtros en el tablero para decidir qué atender primero
+
+Pedido del usuario: "puedes poner un filtro de tickets porque hay unos que llegan muchos y no sé cuál atender primero y quiero filtrarlos".
+
+- Barra de filtros arriba del Kanban (`TicketsBoard.jsx`), aplica a las 4 columnas junto con el filtro de tipo y "Todos / Mis Tickets":
+  - **Búsqueda** por folio, asunto, quién reporta, quién atiende/resolvió, equipo, sistema ERP o aplicación (sin importar acentos).
+  - **Prioridad**: Crítica / Alta / Media / Baja (sin clasificar cuenta como Media, igual que el orden de siempre).
+  - **Señales** (se suman): ⏰ Vencidos, ⚠️ Le impide trabajar, 🙋 Sin asignar, 🔔 Esperando autorización — cada una con cuántos pendientes la cumplen.
+  - "Quitar filtros (X de Y)".
+- Nuevo orden por columna **"Más urgente primero"** (Abierto y En proceso): vencidos → le impide trabajar → prioridad → el que lleva más tiempo esperando. El orden por default no cambia.
+- Solo frontend; sin cambios en backend ni datos. Revisado en el stack local (barra, chips activos, sin errores de consola).
+- Commit(s): (pendiente)
+
 ### 2026-11-30 — Tickets de Cycle: sale Lucero, entra Luis Araujo (rh.operaciones)
 - `backend/src/routes/tickets.js`: `CYCLE_EMAILS` (destinatarios de los tickets de la app "Cycle", incluidos los que entran solos del kiosko por `POST /integracion/cycle`) pasa de `[sistemas.3, analista.bi4, analista.bi5]` a `[sistemas.3, analista.bi4, rh.operaciones]`: **sale Lucero (analista.bi5), entra Luis Araujo (rh.operaciones)**; Lilly y Dulce se quedan.
 - Contexto (Lilly, 2026-11-30): en Cycle los "no reconocidos" del kiosko ahora se atienden en Reloj checador → Incidencias; el ticket aquí queda solo como **respaldo**, por eso se ajustó a quién le llega.

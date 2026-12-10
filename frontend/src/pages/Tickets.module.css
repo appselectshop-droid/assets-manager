@@ -184,6 +184,36 @@
 .tab:hover { background: var(--surface-sunken); color: var(--text-2); }
 .tabActive { background: #0d9488 !important; color: #fff !important; border-color: #0d9488 !important; }
 
+/* Barra de filtros del tablero (búsqueda, prioridad, señales) */
+.filterBar { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.filterSearch {
+  flex: 1 1 240px; min-width: 0; max-width: 360px;
+  border: 1px solid var(--border-strong); border-radius: 999px;
+  padding: 0.45rem 0.9rem; font-size: 0.82rem; font-family: inherit;
+  background: var(--surface); color: var(--text);
+}
+.filterSearch:focus { border-color: #0d9488; outline: none; }
+.filterSelect {
+  border: 1px solid var(--border); border-radius: 999px; padding: 0.42rem 0.8rem;
+  font-size: 0.8rem; font-weight: 600; font-family: inherit;
+  background: var(--surface); color: var(--text-2); cursor: pointer;
+}
+.filterSelect:focus-visible { outline: 2px solid #0d9488; outline-offset: 1px; }
+.filterChips { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.filterChip {
+  display: inline-flex; align-items: center; gap: 0.35rem;
+  background: var(--surface); border: 1px dashed var(--border-strong); border-radius: 999px;
+  padding: 0.38rem 0.75rem; font-size: 0.78rem; font-weight: 600; color: var(--text-2);
+  cursor: pointer; transition: all 0.15s;
+}
+.filterChip:hover { background: var(--surface-sunken); }
+.filterChipOn { background: var(--tint-amber); border: 1px solid var(--c-amber); color: var(--badge-amber-text); }
+.filterChipCount {
+  font-size: 0.7rem; font-weight: 800; min-width: 1.2rem; text-align: center;
+  padding: 0.05rem 0.35rem; border-radius: 999px; background: var(--surface-sunken); color: var(--text-muted);
+}
+.filterChipOn .filterChipCount { background: var(--c-amber); color: #fff; }
+
 .assetFilterBar {
   display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
   background: var(--tint-amber); border: 1px solid #fde68a; border-radius: 12px;
@@ -593,6 +623,10 @@
 
   .tab { background: #17181b; border-color: #2c2e33; color: #aaa; }
   .tab:hover { background: #2c2e33; color: #eee; }
+  .filterSearch, .filterSelect, .filterChip { background: #17181b; border-color: #2c2e33; color: #ccc; }
+  .filterChip:hover { background: #2c2e33; }
+  .filterChipOn { background: #2a2410; border-color: #a16207; color: #fbbf24; }
+  .filterChipCount { background: #2c2e33; color: #aaa; }
   .barTrack { background: #2c2e33; }
   .feedItem:hover { background: #132320; }
 
