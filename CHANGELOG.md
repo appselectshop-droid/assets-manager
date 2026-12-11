@@ -26,6 +26,16 @@ Cada vez que se haga un cambio relevante (feature, fix, refactor, cambio de infr
 - **Commit(s):** hash(es) corto(s).
 ```
 
+### 2026-12-11 — Cuentas Gmail: reasignar / dejar disponible desde la interfaz
+
+Pedido del usuario: "quiero que exista la opción de reasignar cuentas de Gmail porque las otras sí me dejan".
+
+- El backend ya lo soportaba desde 2026-09-14 (`PUT /gmail-accounts/:id` con `employeeId` o `unassign`, historial `ownerHistory`, sincroniza `Employee.gmailAccounts[]` del dueño anterior y del nuevo, Auditoría `asignar`/`devolver`), pero ninguna pantalla lo llamaba.
+- **Cuentas Gmail** (`GmailAccounts.jsx`): botón **🔁 Reasignar** (o **Asignar** si está sin dueño) en cada fila → buscar empleado → *Confirmar asignación*, o *Dejar disponible (sin dueño)*. La contraseña no cambia (el modal sugiere regenerarla si pasa a otra persona).
+- **Ficha del empleado** (`EmployeeDetail.jsx`): las cuentas Gmail ahora tienen **↩️ Desasignar** igual que Plataformas/ERP (mismo modal: *Asignar a otro empleado* o *Mandar a disponible*).
+- Solo frontend. Sin datos locales para probar el flujo completo (el Mongo local no tiene empleados); se revisó el código del endpoint, incluido el caso sin dueño (lista y responsiva ya lo manejan).
+- Commit(s): (pendiente)
+
 ### 2026-12-10 — Tickets: filtros en el tablero para decidir qué atender primero
 
 Pedido del usuario: "puedes poner un filtro de tickets porque hay unos que llegan muchos y no sé cuál atender primero y quiero filtrarlos".

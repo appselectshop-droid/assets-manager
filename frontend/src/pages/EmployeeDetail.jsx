@@ -839,7 +839,7 @@ export default function EmployeeDetail() {
   const [assignAccountKind, setAssignAccountKind] = useState('platform'); // 'platform' | 'erp'
   const [availableAccounts, setAvailableAccounts] = useState([]);
   const [assignAccountSaving, setAssignAccountSaving] = useState(false);
-  const [confirmUnassignAccount, setConfirmUnassignAccount] = useState(null); // incluye _kind: 'platform' | 'erp'
+  const [confirmUnassignAccount, setConfirmUnassignAccount] = useState(null); // incluye _kind: 'platform' | 'erp' | 'gmail'
   const [unassignAccountLoading, setUnassignAccountLoading] = useState(false);
   const [reassignMode, setReassignMode] = useState(false);
   const [reassignEmployeeId, setReassignEmployeeId] = useState('');
@@ -855,7 +855,7 @@ export default function EmployeeDetail() {
   const [pairingTarget, setPairingTarget] = useState('');
   const [pairingSaving, setPairingSaving] = useState(false);
 
-  const accountApiBase = (kind) => (kind === 'erp' ? '/platform-accounts-erp' : '/platform-accounts');
+  const accountApiBase = (kind) => (kind === 'erp' ? '/platform-accounts-erp' : kind === 'gmail' ? '/gmail-accounts' : '/platform-accounts');
 
   const load = async () => {
     const res = await api.get(`/employees/${id}`);
@@ -1222,6 +1222,7 @@ export default function EmployeeDetail() {
                     <th>Gmail</th>
                     <th>Contraseña</th>
                     <th>Estado</th>
+                    <th />
                   </tr>
                 </thead>
                 <tbody>
@@ -1244,6 +1245,9 @@ export default function EmployeeDetail() {
                         }}>
                           {g.status === 'activa' ? 'Activa' : 'Inactiva'}
                         </span>
+                      </td>
+                      <td>
+                        <button className={pageStyles.btnEdit} onClick={() => openUnassignAccount(g, 'gmail')}>↩️ Desasignar</button>
                       </td>
                     </tr>
                   ))}
@@ -1431,10 +1435,10 @@ export default function EmployeeDetail() {
 
             <div className={assetStyles.form}>
               <p>
-                <strong>{confirmUnassignAccount.platform} · {confirmUnassignAccount.username}</strong> dejará de estar asociada a <strong>{employee.name}</strong>.
+                <strong>{confirmUnassignAccount._kind === 'gmail' ? confirmUnassignAccount.email : `${confirmUnassignAccount.platform} · ${confirmUnassignAccount.username}`}</strong> dejará de estar asociada a <strong>{employee.name}</strong>.
               </p>
               <p>
-                La contraseña guardada no cambia con ninguna de las dos opciones, a menos que la regeneres desde Cuentas de Plataformas.
+                La contraseña guardada no cambia con ninguna de las dos opciones, a menos que la regeneres desde {confirmUnassignAccount._kind === 'gmail' ? 'Cuentas Gmail' : 'Cuentas de Plataformas'}.
               </p>
 
               {!reassignMode ? (

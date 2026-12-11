@@ -47,6 +47,14 @@ export default function GmailAccounts() {
   const [regenLoading, setRegenLoading] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null); // cuenta pendiente de confirmar eliminación
   const [deleteLoading, setDeleteLoading] = useState(false);
+  // Reasignar / liberar (2026-12-11, pedido del usuario: "quiero que exista la
+  // opción de reasignar cuentas de Gmail porque las otras sí me dejan"). El
+  // backend ya lo soportaba (PUT /gmail-accounts/:id con employeeId o
+  // unassign, con historial de dueños); faltaba el botón.
+  const [reassigning, setReassigning] = useState(null);
+  const [reassignEmpId, setReassignEmpId] = useState('');
+  const [reassignSearch, setReassignSearch] = useState('');
+  const [reassignSaving, setReassignSaving] = useState(false);
 
   const [showImportModal, setShowImportModal] = useState(false);
   const [importForm, setImportForm] = useState(EMPTY_IMPORT);
@@ -224,6 +232,27 @@ export default function GmailAccounts() {
       e.department?.toLowerCase().includes(q)
     );
   }).slice(0, 8);
+
+  const openReassign = (a) => { setReassigning(a); setReassignEmpId(''); setReassignSearch(''); };
+  const reassignEmployee = employees.find((e) => e._id === reassignEmpId) || null;
+  const reassignOptions = employees.filter((e) => {
+    if (e._id === reassigning?.employee?._id) return false;
+    const q = reassignSearch.toLowerCase();
+    return e.name.toLowerCase().includes(q) || e.employeeId.toLowerCase().includes(q) || e.department?.toLowerCase().includes(q);
+  }).slice(0, 8);
+  const confirmReassign = async (unassign = false) => {
+    if (!reassigning || (!unassign && !reassignEmpId)) return;
+    setReassignSaving(true);
+    try {
+      await api.put(`/gmail-accounts/${reassigning._id}`, unassign ? { unassign: true } : { employeeId: reassignEmpId });
+      setReassigning(null);
+      load();
+    } catch (err) {
+      alert(err.response?.data?.message || 'No se pudo reasignar');
+    } finally {
+      setReassignSaving(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -497,6 +526,9 @@ export default function GmailAccounts() {
                 <td>
                   <div className={styles.actions}>
                     <button className={styles.btnEdit} onClick={() => openEdit(a)}>Editar</button>
+                    <button className={styles.btnEdit} onClick={() => openReassign(a)} title="Pasar la cuenta a otro empleado o dejarla disponible">
+                      <Icon e="🔁" /> {a.employee ? 'Reasignar' : 'Asignar'}
+                    </button>
                     <button className={styles.btnWarn} onClick={() => setConfirmRegen(a)}><Icon e="🔄" /> Contraseña</button>
                     <button
                       className={styles.btnResponsiva}
@@ -750,6 +782,98 @@ export default function GmailAccounts() {
                 <button type="submit" className={styles.btnPrimary}>Guardar cambios</button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {reassigning && (
+        <div className={styles.overlay} onClick={() => !reassignSaving && setReassigning(null)}>
+          <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.modalHeader}>
+              <h2 className={styles.modalTitle}><Icon e="🔁" /> {reassigning.employee ? 'Reasignar cuenta Gmail' : 'Asignar cuenta Gmail'}</h2>
+              <button aria-label="Cerrar" className={styles.closeBtn} onClick={() => setReassigning(null)} disabled={reassignSaving}><Icon e="✕" /></button>
+            </div>
+            <div className={styles.form}>
+              <p className={styles.confirmText}>
+                <strong>{reassigning.email}</strong>
+                {reassigning.employee ? <> — hoy la tiene <strong>{reassigning.employee.name}</strong>.</> : ' — hoy está disponible (sin dueño).'}
+              </p>
+              <p className={styles.confirmText}>
+                La contraseña no cambia. Si la cuenta pasa a otra persona, considera regenerarla después con <Icon e="🔄" /> Contraseña. El cambio queda en el historial de dueños y en Auditoría.
+              </p>
+
+              <div className={styles.field}>
+                <label>Nuevo empleado</label>
+                {reassignEmployee ? (
+                  <div className={styles.assignSelected}>
+                    <div className={styles.assignSelectedInfo}>
+                      <span className={styles.assignAvatar}>
+                        {reassignEmployee.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
+                      </span>
+                      <div>
+                        <p className={styles.assignName}>{reassignEmployee.name}</p>
+                        <p className={styles.assignSub}>
+                          {reassignEmployee.employeeId}
+                          {reassignEmployee.department && ` · ${reassignEmployee.department}`}
+                        </p>
+                      </div>
+                    </div>
+                    <button type="button" className={styles.assignClear} onClick={() => { setReassignEmpId(''); setReassignSearch(''); }}>
+                      Cambiar
+                    </button>
+                  </div>
+                ) : (
+                  <div className={styles.empSearchWrap}>
+                    <input
+                      className={styles.empSearchInput}
+                      placeholder="Buscar empleado por nombre, número..."
+                      value={reassignSearch}
+                      onChange={(e) => setReassignSearch(e.target.value)}
+                      autoFocus
+                    />
+                    {reassignSearch && (
+                      <div className={styles.empDropdown}>
+                        {reassignOptions.length === 0 ? (
+                          <p className={styles.empEmpty}>Sin resultados</p>
+                        ) : (
+                          reassignOptions.map((emp) => (
+                            <button key={emp._id} type="button" className={styles.empOption}
+                              onClick={() => { setReassignEmpId(emp._id); setReassignSearch(''); }}>
+                              <span className={styles.empOptionAvatar}>
+                                {emp.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
+                              </span>
+                              <div>
+                                <p className={styles.empOptionName}>{emp.name}</p>
+                                <p className={styles.empOptionSub}>
+                                  {emp.employeeId}
+                                  {emp.department && ` · ${emp.department}`}
+                                </p>
+                              </div>
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className={styles.modalActions} style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+                <button type="button" className={styles.btnCancel} onClick={() => setReassigning(null)} disabled={reassignSaving}>
+                  Cancelar
+                </button>
+                <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                  {reassigning.employee && (
+                    <button type="button" className={styles.btnWarn} onClick={() => confirmReassign(true)} disabled={reassignSaving}>
+                      Dejar disponible (sin dueño)
+                    </button>
+                  )}
+                  <button type="button" className={styles.btnPrimary} onClick={() => confirmReassign(false)} disabled={reassignSaving || !reassignEmpId}>
+                    {reassignSaving ? 'Guardando...' : 'Confirmar asignación'}
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}
