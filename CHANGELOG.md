@@ -33,7 +33,7 @@ Reportado por el usuario con captura ("en el modo oscuro no se ven algunas cosas
 - Causa: una regla vieja del bloque oscuro de `Tickets.module.css` forzaba `.bubbleText { color: #222 }`, de cuando las burbujas tenían fondo claro fijo en ambos temas. Después los fondos pasaron a tokens que se oscurecen solos (`--surface-sunken`, `--brand-soft`, `--tint-amber`) y la regla se quedó.
 - Ahora el texto usa `var(--text)` y los bordes de las burbujas (staff / notas privadas) van en tonos oscuros. Revisé las demás hojas de estilo: no hay otra regla oscura que fuerce texto oscuro sobre fondo oscuro.
 - Solo CSS.
-- Commit(s): (pendiente)
+- Commit(s): 49e889e
 
 ### 2026-12-11 — Cuentas Gmail: reasignar / dejar disponible desde la interfaz
 
@@ -43,7 +43,7 @@ Pedido del usuario: "quiero que exista la opción de reasignar cuentas de Gmail 
 - **Cuentas Gmail** (`GmailAccounts.jsx`): botón **🔁 Reasignar** (o **Asignar** si está sin dueño) en cada fila → buscar empleado → *Confirmar asignación*, o *Dejar disponible (sin dueño)*. La contraseña no cambia (el modal sugiere regenerarla si pasa a otra persona).
 - **Ficha del empleado** (`EmployeeDetail.jsx`): las cuentas Gmail ahora tienen **↩️ Desasignar** igual que Plataformas/ERP (mismo modal: *Asignar a otro empleado* o *Mandar a disponible*).
 - Solo frontend. Sin datos locales para probar el flujo completo (el Mongo local no tiene empleados); se revisó el código del endpoint, incluido el caso sin dueño (lista y responsiva ya lo manejan).
-- Commit(s): (pendiente)
+- Commit(s): 9254ef8
 
 ### 2026-12-10 — Tickets: filtros en el tablero para decidir qué atender primero
 
