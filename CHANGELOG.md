@@ -26,6 +26,15 @@ Cada vez que se haga un cambio relevante (feature, fix, refactor, cambio de infr
 - **Commit(s):** hash(es) corto(s).
 ```
 
+### 2026-12-14 — FIX: modo oscuro — texto de la conversación del ticket casi invisible
+
+Reportado por el usuario con captura ("en el modo oscuro no se ven algunas cosas"): en el detalle del ticket (y en Chats), el texto de las burbujas salía casi negro sobre fondo oscuro.
+
+- Causa: una regla vieja del bloque oscuro de `Tickets.module.css` forzaba `.bubbleText { color: #222 }`, de cuando las burbujas tenían fondo claro fijo en ambos temas. Después los fondos pasaron a tokens que se oscurecen solos (`--surface-sunken`, `--brand-soft`, `--tint-amber`) y la regla se quedó.
+- Ahora el texto usa `var(--text)` y los bordes de las burbujas (staff / notas privadas) van en tonos oscuros. Revisé las demás hojas de estilo: no hay otra regla oscura que fuerce texto oscuro sobre fondo oscuro.
+- Solo CSS.
+- Commit(s): (pendiente)
+
 ### 2026-12-11 — Cuentas Gmail: reasignar / dejar disponible desde la interfaz
 
 Pedido del usuario: "quiero que exista la opción de reasignar cuentas de Gmail porque las otras sí me dejan".

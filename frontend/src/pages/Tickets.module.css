@@ -663,11 +663,14 @@
   .btnCancel:hover { background: #383b42; }
   .replyFileChip { background: #2c2e33; border-color: #33353a; color: #ddd; }
 
-  /* Burbujas de conversación: mismo fondo claro fijo en ambos temas (a
-     propósito, para distinguir los dos lados), pero el texto SIEMPRE debe
-     quedar oscuro encima — sin esta regla heredaba el color claro del modo
-     oscuro y se volvía invisible. */
-  .bubbleText { color: #222; }
+  /* Burbujas de conversación: los fondos ahora salen de tokens que YA se
+     oscurecen solos (--surface-sunken, --brand-soft, --tint-amber), así que
+     el texto oscuro fijo que había aquí (#222, de cuando el fondo era claro
+     en ambos temas) quedaba casi invisible — reportado por el usuario con
+     captura, 2026-12-14. Texto claro y bordes acordes al fondo oscuro. */
+  .bubbleText { color: var(--text); }
+  .bubbleTheirs { border-color: #5a2a1a; }
+  .bubblePrivate { border-color: #5a4512; }
   .appHint { color: #7dd3fc; }
   .resolutionNote { color: #aaa; }
 
