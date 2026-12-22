@@ -26,6 +26,16 @@ Cada vez que se haga un cambio relevante (feature, fix, refactor, cambio de infr
 - **Commit(s):** hash(es) corto(s).
 ```
 
+### 2026-12-22 — Solicitudes de Recursos: formato imprimible para firma
+
+Pedido del usuario: "que en las solicitudes de recursos también me dé un formato para que se firme como en los de cuentas".
+
+- Nuevo `GET /api/resource-requests/:id/formato` (mismo permiso que el panel) → PDF "Formato de solicitud y entrega de recursos", con el mismo estilo que la Responsiva de cuentas: datos del solicitante, tabla de recursos con detalle/estatus/notas, justificación, condiciones de entrega y recuadros de firma Solicitante / Jefe directo / Sistemas.
+- Se genera al vuelo (no se guarda en BD ni en el gestor de constancias), así refleja el estatus actual de cada recurso.
+- Botón "📝 Formato para firma" en el detalle de cada solicitud (Solicitudes de Recursos → Ver / Decidir).
+- Archivos: `backend/src/utils/resourceRequestPdf.js` (nuevo), `backend/src/routes/resourceRequests.js`, `frontend/src/pages/ResourceRequests.jsx`.
+- Commit(s): (pendiente)
+
 ### 2026-12-14 — FIX: modo oscuro — texto de la conversación del ticket casi invisible
 
 Reportado por el usuario con captura ("en el modo oscuro no se ven algunas cosas"): en el detalle del ticket (y en Chats), el texto de las burbujas salía casi negro sobre fondo oscuro.

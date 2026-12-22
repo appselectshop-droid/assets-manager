@@ -552,6 +552,22 @@ function DetailModal({ request, onClose, onAssigned }) {
       serialOrImei: '', condition: '', itemStatus: '',
     })),
   };
+  // Formato imprimible para firma (Solicitante / Jefe directo / Sistemas),
+  // como la Responsiva de cuentas — ver GET /resource-requests/:id/formato.
+  const generateFormato = async () => {
+    setGeneratingPdf('formato');
+    setAssignError('');
+    try {
+      const resp = await api.get(`/resource-requests/${request._id}/formato`, { responseType: 'blob' });
+      const blob = new Blob([resp.data], { type: 'application/pdf' });
+      showPdf(blob, `Formato_Recursos_${request.employeeName.replace(/\s+/g, '_')}`);
+    } catch (err) {
+      setAssignError(err.response?.data?.message || 'No se pudo generar el formato');
+    } finally {
+      setGeneratingPdf(null);
+    }
+  };
+
   if (shipmentInitialData.items.length === 0) shipmentInitialData.items = [{ assetRef: '', type: '', description: '', serialOrImei: '', condition: '', itemStatus: '' }];
 
   return (
@@ -698,6 +714,9 @@ function DetailModal({ request, onClose, onAssigned }) {
 
           <div className={styles.modalActions}>
             <button type="button" className={styles.btnCancel} onClick={onClose}>Cerrar</button>
+            <button type="button" className={styles.btnView} onClick={generateFormato} disabled={generatingPdf === 'formato'}>
+              <Icon e="📝" /> {generatingPdf === 'formato' ? 'Generando...' : 'Formato para firma'}
+            </button>
             {anyApproved && (
               <button type="button" className={styles.btnPrimary} onClick={() => setShowShipmentModal(true)}>
                 <Icon e="🚚" /> Generar formato de salida

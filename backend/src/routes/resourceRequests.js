@@ -11,6 +11,8 @@ const { notifyTelegram } = require('../utils/telegram');
 const { adminUrl } = require('../utils/portalLinks');
 const { applySlaCategory, classifyByText, RESOURCE_ITEM_SLA } = require('../utils/slaClassifier');
 const logAction = require('../utils/audit');
+const { buildResourceRequestPdf } = require('../utils/resourceRequestPdf');
+const { GERENTE_SISTEMAS_EMAIL } = require('../utils/pdfBranding');
 
 const BATTERY_OPTION = 'Pila recargable';
 
@@ -481,6 +483,28 @@ router.put('/:id/redirect-to-ticket', async (req, res) => {
     res.json({ request, ticketId: ticket._id, ticketFolio: ticket.folio });
   } catch (err) {
     res.status(400).json({ message: err.message });
+  }
+});
+
+// Formato imprimible para firma (Solicitante / Jefe directo / Sistemas) —
+// mismo estilo que la Responsiva de cuentas. Se genera al vuelo, no se guarda.
+router.get('/:id/formato', async (req, res) => {
+  try {
+    const request = await ResourceRequest.findById(req.params.id);
+    if (!request) return res.status(404).json({ message: 'Solicitud no encontrada' });
+    ensureItemDecisions(request);
+    const [employee, sistemasSigner] = await Promise.all([
+      request.employeeRef ? Employee.findById(request.employeeRef).select('name employeeId position area department businessName corporateEmails') : null,
+      Employee.findOne({ corporateEmails: GERENTE_SISTEMAS_EMAIL }).select('name'),
+    ]);
+    const pdf = await buildResourceRequestPdf(request, { employee, sistemasSignerName: sistemasSigner?.name || null });
+    const safeName = (request.employeeName || 'solicitante').replace(/[^a-zA-Z0-9\- ]/g, '_').replace(/\s+/g, '_');
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="Formato_Recursos_${safeName}_${String(request._id).slice(-6).toUpperCase()}.pdf"`);
+    res.end(pdf);
+  } catch (err) {
+    console.error('Error generando formato de solicitud de recursos:', err);
+    if (!res.headersSent) res.status(500).json({ message: 'No se pudo generar el formato' });
   }
 });
 
