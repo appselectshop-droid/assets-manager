@@ -34,7 +34,7 @@ Pedido del usuario: "que en las solicitudes de recursos también me dé un forma
 - Se genera al vuelo (no se guarda en BD ni en el gestor de constancias), así refleja el estatus actual de cada recurso.
 - Botón "📝 Formato para firma" en el detalle de cada solicitud (Solicitudes de Recursos → Ver / Decidir).
 - Archivos: `backend/src/utils/resourceRequestPdf.js` (nuevo), `backend/src/routes/resourceRequests.js`, `frontend/src/pages/ResourceRequests.jsx`.
-- Commit(s): (pendiente)
+- Commit(s): f7d98fe
 
 ### 2026-12-14 — FIX: modo oscuro — texto de la conversación del ticket casi invisible
 
