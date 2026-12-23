@@ -31,7 +31,7 @@ Cada vez que se haga un cambio relevante (feature, fix, refactor, cambio de infr
 Reporte del usuario con captura: una justificación larga (varios párrafos) se cortaba y quedaba debajo de "3. Condiciones de entrega". Causa: se dibujaba con `kvRow` en media columna y su alto se medía con el tamaño de letra equivocado (pdfkit ignora `fontSize` en `heightOfString`). Ahora va a todo el ancho, párrafo por párrafo, medida con la fuente ya puesta y con salto de página si no cabe.
 
 - Archivo: `backend/src/utils/resourceRequestPdf.js`.
-- Commit(s): (pendiente)
+- Commit(s): 5a6dc30
 
 ### 2026-12-22 — Solicitudes de Recursos: formato imprimible para firma
 
