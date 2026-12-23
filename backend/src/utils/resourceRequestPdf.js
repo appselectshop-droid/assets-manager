@@ -88,6 +88,31 @@ function drawItemsTable(doc, y, ACCENT, request) {
   return y + 6;
 }
 
+// La justificación puede ser larga y con saltos de línea — kvRow la metía
+// en media columna y medía su alto con el tamaño de letra equivocado (pdfkit
+// ignora `fontSize` en heightOfString), así que el texto se cortaba debajo
+// de la sección siguiente (visto en producción 2026-12-23). Aquí va a todo
+// el ancho, se mide con la fuente ya puesta y salta de página si no cabe.
+function drawJustification(doc, y, text) {
+  const value = String(text || '').replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim() || '—';
+  y = guard(doc, y, 30);
+  doc.fillColor(GRAY_LT).font('Helvetica-Bold').fontSize(5.8)
+     .text('JUSTIFICACIÓN', MARGIN + 3, y + 4, { width: CW - 6, lineBreak: false });
+  y += 13;
+  doc.font('Helvetica').fontSize(7.5);
+  const paras = value.split('\n');
+  paras.forEach((para) => {
+    const line = para.trim() || ' ';
+    const h = doc.heightOfString(line, { width: CW - 6 });
+    if (y + h > doc.page.height - MARGIN) { doc.addPage(); y = MARGIN; }
+    doc.fillColor(DARK).font('Helvetica').fontSize(7.5).text(line, MARGIN + 3, y, { width: CW - 6 });
+    y += h + 1;
+  });
+  y += 3;
+  hline(doc, y, '#f0f0f0', 0.3);
+  return y + 2;
+}
+
 // `employee` es opcional: solo existe si el solicitante se encontró en
 // Empleados (employeeRef). `sistemasSignerName` lo busca la ruta.
 function buildResourceRequestPdf(request, { employee = null, sistemasSignerName = null } = {}) {
@@ -154,7 +179,7 @@ function buildResourceRequestPdf(request, { employee = null, sistemasSignerName 
     // ── 2. RECURSOS ─────────────────────────────────────────────────────────
     y = sectionBand(doc, y, '  2. RECURSOS SOLICITADOS', ACCENT);
     y = drawItemsTable(doc, y, ACCENT, request);
-    y = kvRow(doc, y, { label: 'Justificación', value: request.justification || null });
+    y = drawJustification(doc, y, request.justification);
     y += 8;
 
     // ── 3. CONDICIONES ──────────────────────────────────────────────────────

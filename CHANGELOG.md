@@ -26,6 +26,13 @@ Cada vez que se haga un cambio relevante (feature, fix, refactor, cambio de infr
 - **Commit(s):** hash(es) corto(s).
 ```
 
+### 2026-12-23 — FIX: justificación cortada en el formato para firma de Recursos
+
+Reporte del usuario con captura: una justificación larga (varios párrafos) se cortaba y quedaba debajo de "3. Condiciones de entrega". Causa: se dibujaba con `kvRow` en media columna y su alto se medía con el tamaño de letra equivocado (pdfkit ignora `fontSize` en `heightOfString`). Ahora va a todo el ancho, párrafo por párrafo, medida con la fuente ya puesta y con salto de página si no cabe.
+
+- Archivo: `backend/src/utils/resourceRequestPdf.js`.
+- Commit(s): (pendiente)
+
 ### 2026-12-22 — Solicitudes de Recursos: formato imprimible para firma
 
 Pedido del usuario: "que en las solicitudes de recursos también me dé un formato para que se firme como en los de cuentas".
