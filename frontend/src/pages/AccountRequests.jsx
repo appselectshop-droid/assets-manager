@@ -184,6 +184,93 @@ function ApproveModal({ request, onClose, onDone }) {
   );
 }
 
+// Formato para firma de autorización (2026-12-28, pedido explícito del
+// usuario): mismo PDF de la solicitud pero con recuadros de firma
+// Solicitante / Jefe directo / Sistemas, y un anexo opcional (texto y/o una
+// captura — se puede pegar con Ctrl+V). Ni el PDF ni el anexo se guardan:
+// se arman al vuelo en POST /account-requests/:id/formato.
+function FormatoFirmaModal({ request, onClose, onPdf }) {
+  const [text, setText] = useState('');
+  const [image, setImage] = useState(null);
+  const [preview, setPreview] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+
+  const pickImage = (file) => {
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) { setError('La captura debe ser JPG, PNG o WEBP'); return; }
+    if (file.size > 10 * 1024 * 1024) { setError('La captura pesa más de 10 MB'); return; }
+    setError('');
+    setImage(file);
+    setPreview(URL.createObjectURL(file));
+  };
+  const clearImage = () => { setImage(null); setPreview(''); };
+
+  const handlePaste = (e) => {
+    const item = [...(e.clipboardData?.items || [])].find((it) => it.type.startsWith('image/'));
+    if (item) { e.preventDefault(); pickImage(item.getAsFile()); }
+  };
+
+  const generate = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      const fd = new FormData();
+      if (text.trim()) fd.append('text', text.trim());
+      if (image) fd.append('image', image, image.name || 'captura.png');
+      const resp = await api.post(`/account-requests/${request._id}/formato`, fd, { responseType: 'blob' });
+      onPdf(new Blob([resp.data], { type: 'application/pdf' }), `${(request.fileName || 'solicitud').replace(/\.pdf$/i, '')}_firma`);
+      onClose();
+    } catch (err) {
+      let msg = 'No se pudo generar el formato';
+      try { msg = JSON.parse(await err.response.data.text()).message || msg; } catch (_) {}
+      setError(msg);
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className={styles.overlay} onClick={onClose}>
+      <div className={styles.modal} onClick={(e) => e.stopPropagation()} onPaste={handlePaste}>
+        <div className={styles.modalHeader}>
+          <h2 className={styles.modalTitle}>Formato para firma</h2>
+          <button aria-label="Cerrar" className={styles.closeBtn} onClick={onClose}><Icon e="✕" /></button>
+        </div>
+        <div className={styles.modalBody}>
+          <p className={styles.modalHint}>Solicitud de <strong>{request.employeeName}</strong>. El PDF lleva firmas de Solicitante, Jefe directo y Sistemas. Si agregas texto o una captura, salen en una hoja de anexo al final. No se guarda nada.</p>
+          <div className={styles.field}>
+            <label>Texto del anexo (opcional)</label>
+            <textarea className={styles.input} rows={4} value={text} maxLength={5000} onChange={(e) => setText(e.target.value)} placeholder="Ej. El jefe directo autorizó por correo el 27/12..." />
+          </div>
+          <div className={styles.field}>
+            <label>Captura (opcional)</label>
+            {preview ? (
+              <div>
+                <img src={preview} alt="Captura adjunta" style={{ maxWidth: '100%', maxHeight: 220, borderRadius: 8, border: '1px solid var(--border)' }} />
+                <div><button type="button" className={styles.btnCancel} style={{ marginTop: 6 }} onClick={clearImage}>Quitar captura</button></div>
+              </div>
+            ) : (
+              <>
+                <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => pickImage(e.target.files?.[0])} />
+                <p className={styles.modalHint}>O pega una captura con Ctrl+V mientras esta ventana está abierta.</p>
+              </>
+            )}
+          </div>
+          {error && <p className={styles.formError}>{error}</p>}
+          <div className={styles.modalActions}>
+            <button type="button" className={styles.btnCancel} onClick={onClose}>Cancelar</button>
+            <button type="button" className={styles.btnPrimary} onClick={generate} disabled={saving}>
+              {saving ? 'Generando...' : 'Generar PDF'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function RejectModal({ request, onClose, onDone }) {
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
@@ -296,6 +383,7 @@ export default function AccountRequests({
   const [rejectTarget, setRejectTarget] = useState(null);
   const [redirectTarget, setRedirectTarget] = useState(null);
   const [chatTarget, setChatTarget] = useState(null);
+  const [formatoTarget, setFormatoTarget] = useState(null);
   const [downloadingId, setDownloadingId] = useState(null);
   const [searchParams, setSearchParams] = useSearchParams();
   const [highlightId, setHighlightId] = useState(null);
@@ -431,6 +519,11 @@ export default function AccountRequests({
                           {downloadingId === r._id ? '...' : <><Icon e="⬇" /> PDF</>}
                         </button>
                       )}
+                      {canManage(r.requestType) && (
+                        <button className={styles.btnView} onClick={() => setFormatoTarget(r)}>
+                          <Icon e="📝" /> Para firma
+                        </button>
+                      )}
                       {r.redirectedToTicketFolio ? (
                         <span className={styles.muted}><Icon e="🟡" /> Redirigida a Ticket {r.redirectedToTicketFolio}</span>
                       ) : r.status === 'pendiente' && canManage(r.requestType) ? (
@@ -489,6 +582,9 @@ export default function AccountRequests({
           onClose={() => setRedirectTarget(null)}
           onDone={() => { setRedirectTarget(null); load(); }}
         />
+      )}
+      {formatoTarget && (
+        <FormatoFirmaModal request={formatoTarget} onClose={() => setFormatoTarget(null)} onPdf={showPdf} />
       )}
       {pdf && <PdfViewerModal url={pdf.url} title={pdf.title} onClose={closePdf} />}
     </div>

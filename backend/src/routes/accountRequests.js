@@ -1,5 +1,7 @@
 const router = require('express').Router();
 const crypto = require('crypto');
+const multer = require('multer');
+const sharp = require('sharp');
 const AccountRequest = require('../models/AccountRequest');
 const CustomErpSystemOption = require('../models/CustomErpSystemOption');
 const Employee = require('../models/Employee');
@@ -12,6 +14,7 @@ const employeeAuth = require('../middleware/employeeAuth');
 const optionalEmployeeAuth = require('../middleware/optionalEmployeeAuth');
 const { createGmailAccount, createPlatformAccount, createPlatformErpAccount } = require('../utils/createAccount');
 const { buildAccountRequestPdf } = require('../utils/accountRequestPdf');
+const { GERENTE_SISTEMAS_EMAIL } = require('../utils/pdfBranding');
 const { notifyTelegram } = require('../utils/telegram');
 const { sendPushToEmployee, sendPushToUser } = require('../utils/webPush');
 const { adminUrl } = require('../utils/portalLinks');
@@ -452,6 +455,57 @@ router.get('/:id/pdf', async (req, res) => {
 
 // Aprobar = crear la cuenta real con los datos ya confirmados/corregidos por
 // quien revisa (el empleado real elegido a mano, no el texto libre del form).
+// Formato para firma de autorización + anexo opcional (texto y/o captura).
+// Se genera al vuelo — ni el PDF ni el anexo se guardan en la BD. Mismo
+// aislamiento por tipo que GET /:id/pdf.
+const ANNEX_MIME = ['image/jpeg', 'image/png', 'image/webp'];
+const annexUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (!ANNEX_MIME.includes(file.mimetype)) return cb(Object.assign(new Error('La captura debe ser JPG, PNG o WEBP'), { status: 400 }));
+    cb(null, true);
+  },
+});
+router.post('/:id/formato', (req, res, next) => {
+  annexUpload.single('image')(req, res, (err) => {
+    if (err) return res.status(400).json({ message: err.code === 'LIMIT_FILE_SIZE' ? 'La captura pesa más de 10 MB' : err.message });
+    next();
+  });
+}, async (req, res) => {
+  try {
+    const request = await AccountRequest.findById(req.params.id);
+    if (!request) return res.status(404).json({ message: 'Solicitud no encontrada' });
+    assertCanManage(req, request.requestType);
+
+    let attachmentImage = null;
+    if (req.file) {
+      // pdfkit no lee WEBP y una captura de pantalla completa pesa mucho —
+      // se normaliza a JPG de máx. 2000px.
+      attachmentImage = await sharp(req.file.buffer).rotate()
+        .resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true })
+        .flatten({ background: '#ffffff' })
+        .jpeg({ quality: 85 }).toBuffer();
+    }
+    const attachmentText = String(req.body.text || '').slice(0, 5000).trim();
+    const sistemasSigner = await Employee.findOne({ corporateEmails: GERENTE_SISTEMAS_EMAIL }).select('name');
+
+    const pdf = await buildAccountRequestPdf(request, {
+      forSignature: true,
+      sistemasSignerName: sistemasSigner?.name || null,
+      attachmentText,
+      attachmentImage,
+    });
+    const base = (request.fileName || `Solicitud_${request.requestType}_${request._id.toString().slice(-6)}.pdf`).replace(/\.pdf$/i, '');
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${base}_firma.pdf"`);
+    res.end(pdf);
+  } catch (err) {
+    if (err.status !== 403 && err.status !== 400) console.error('Error generando formato para firma de cuenta:', err);
+    if (!res.headersSent) res.status(err.status || 500).json({ message: err.status ? err.message : 'No se pudo generar el formato' });
+  }
+});
+
 router.put('/:id/approve', async (req, res) => {
   try {
     const request = await AccountRequest.findById(req.params.id);

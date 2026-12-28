@@ -26,6 +26,16 @@ Cada vez que se haga un cambio relevante (feature, fix, refactor, cambio de infr
 - **Commit(s):** hash(es) corto(s).
 ```
 
+### 2026-12-28 — Solicitudes de Cuentas: formato para firma con anexo (texto/captura)
+
+Pedido del usuario: "también en solicitud de cuentas exista el pdf y con firmas de autorización, y yo pueda adjuntarle una captura o texto como adjunto".
+
+- Nuevo `POST /api/account-requests/:id/formato` (multipart: `text` opcional, `image` opcional JPG/PNG/WEBP ≤10 MB; mismo aislamiento por tipo que `GET /:id/pdf`). Regresa el mismo PDF de la solicitud pero con estatus/revisor, la aceptación electrónica como referencia y recuadros de firma Solicitante / Jefe directo / Sistemas. Si llega texto o captura, se agrega una hoja "ANEXO". La imagen se normaliza con sharp (JPG, máx. 2000 px) porque pdfkit no lee WEBP.
+- Se genera al vuelo: no se guarda ni el PDF ni el anexo (el PDF original guardado al enviar la solicitud no cambia).
+- Botón "📝 Para firma" en cada fila de Solicitudes de Cuentas (y de ERP, mismo componente) → ventana para escribir el texto y elegir o pegar (Ctrl+V) la captura.
+- Archivos: `backend/src/utils/accountRequestPdf.js`, `backend/src/routes/accountRequests.js`, `frontend/src/pages/AccountRequests.jsx`.
+- Commit(s): (pendiente)
+
 ### 2026-12-23 — FIX: justificación cortada en el formato para firma de Recursos
 
 Reporte del usuario con captura: una justificación larga (varios párrafos) se cortaba y quedaba debajo de "3. Condiciones de entrega". Causa: se dibujaba con `kvRow` en media columna y su alto se medía con el tamaño de letra equivocado (pdfkit ignora `fontSize` en `heightOfString`). Ahora va a todo el ancho, párrafo por párrafo, medida con la fuente ya puesta y con salto de página si no cabe.

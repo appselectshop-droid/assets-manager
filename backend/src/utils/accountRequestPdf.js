@@ -3,8 +3,8 @@ const path = require('path');
 const fs = require('fs');
 const {
   getEmpresaConfig, LOGOS_DIR,
-  MARGIN, PAGE_W, CW, DARK, GRAY, GRAY_LT,
-  guard, hline, kvRow,
+  MARGIN, PAGE_W, CW, DARK, GRAY, GRAY_LT, BORDER,
+  guard, hline, kvRow, blendWithWhite,
 } = require('./pdfBranding');
 const { formatMx } = require('./dateFormat');
 
@@ -49,7 +49,7 @@ function lightHeading(doc, y, label, accent) {
   return y + 6;
 }
 
-function drawHeader(doc, { request, folio, dateStr }) {
+function drawHeader(doc, { request, folio, dateStr, forSignature }) {
   const company = request.businessName || 'SELECT SHOP MB, S.A DE C.V.';
   const { color: ACCENT, logo: logoFile } = getEmpresaConfig(company);
   const logoPath = path.join(LOGOS_DIR, logoFile);
@@ -87,7 +87,9 @@ function drawHeader(doc, { request, folio, dateStr }) {
   hline(doc, y, ACCENT, 0.75);
   y += 3;
   doc.fillColor(GRAY_LT).font('Helvetica-Oblique').fontSize(6.5)
-     .text('Pendiente de revisión — la Responsiva correspondiente (con el detalle legal completo) se genera y firma al aprobarse esta solicitud.',
+     .text(forSignature
+       ? 'Formato para firma de autorización — imprimir, recabar las firmas y conservar en el expediente del solicitante.'
+       : 'Pendiente de revisión — la Responsiva correspondiente (con el detalle legal completo) se genera y firma al aprobarse esta solicitud.',
        MARGIN, y, { width: CW, lineBreak: false });
   y += 12;
   return { y, ACCENT };
@@ -223,6 +225,93 @@ function drawSignatureSection(doc, y, ACCENT, request) {
   return y;
 }
 
+
+const STATUS_LABELS = {
+  pendiente: 'Pendiente', aprobada: 'Aprobada', esperando_activacion: 'Esperando activación', rechazada: 'Rechazada',
+};
+
+// Formato para firma (2026-12-28, pedido explícito del usuario: "también en
+// solicitud de cuentas exista el pdf con firmas de autorización, y yo pueda
+// adjuntarle una captura o texto como adjunto"). Reemplaza la sección 5 del
+// PDF guardado: conserva la aceptación electrónica como referencia y agrega
+// recuadros de firma Solicitante / Jefe directo / Sistemas — mismo diseño
+// que la Responsiva de cuentas (gmailAccounts.js) y el formato de Recursos.
+function drawSignatureBoxes(doc, y, ACCENT, request, sistemasSignerName) {
+  y = guard(doc, y, 30);
+  doc.fillColor(DARK).font('Helvetica-Bold').fontSize(7.5)
+     .text('5. Estatus y aceptación electrónica', MARGIN, y, { width: CW, lineBreak: false });
+  y += 12;
+  const acceptedDate = request.acceptedAt
+    ? formatMx(request.acceptedAt, { dateStyle: 'long', timeStyle: 'short' })
+    : '—';
+  const reviewed = request.reviewedByName
+    ? `  ·  Revisó: ${request.reviewedByName}${request.reviewedAt ? ` (${formatMx(request.reviewedAt, { day: 'numeric', month: 'long', year: 'numeric' })})` : ''}`
+    : '';
+  doc.fillColor(DARK).font('Helvetica').fontSize(7.5)
+     .text(`Estatus: ${STATUS_LABELS[request.status] || request.status || '—'}${reviewed}`, MARGIN, y, { width: CW });
+  y += 11;
+  doc.fillColor(GRAY).font('Helvetica').fontSize(7)
+     .text(`Aceptada en línea por: ${request.employeeName}  ·  ${acceptedDate}`, MARGIN, y, { width: CW, lineBreak: false });
+  y += 18;
+
+  y = guard(doc, y, 100);
+  doc.fillColor(DARK).font('Helvetica-Bold').fontSize(8)
+     .text('6. AUTORIZACIÓN Y FIRMAS', MARGIN, y, { width: CW, align: 'center', lineBreak: false });
+  y += 14;
+  const sigW = (CW - 20) / 3;
+  const sigH = 72;
+  const sigLabels = ['SOLICITANTE', 'JEFE DIRECTO', 'SISTEMAS'];
+  const sigSub = ['Solicita y acepta', 'Autoriza', 'Otorga acceso'];
+  const sigNames = [request.employeeName, request.directManager || null, sistemasSignerName];
+  sigLabels.forEach((lbl, i) => {
+    const x = MARGIN + i * (sigW + 10);
+    doc.save().rect(x, y, sigW, sigH).stroke(BORDER).restore();
+    doc.save().rect(x, y, sigW, 14).fill(blendWithWhite(ACCENT, 0.1)).restore();
+    doc.fillColor(ACCENT).font('Helvetica-Bold').fontSize(7)
+       .text(lbl, x, y + 4, { width: sigW, align: 'center', lineBreak: false });
+    if (sigNames[i]) {
+      doc.fillColor(DARK).font('Helvetica').fontSize(7)
+         .text(sigNames[i], x, y + sigH - 36, { width: sigW, align: 'center', lineBreak: false });
+    }
+    doc.save().strokeColor(BORDER).lineWidth(0.7)
+       .moveTo(x + 8, y + sigH - 22).lineTo(x + sigW - 8, y + sigH - 22).stroke().restore();
+    doc.fillColor(GRAY_LT).font('Helvetica').fontSize(6.5)
+       .text('Nombre, fecha y firma', x, y + sigH - 18, { width: sigW, align: 'center', lineBreak: false });
+    doc.fillColor(DARK).font('Helvetica-Bold').fontSize(7)
+       .text(sigSub[i], x, y + sigH - 8, { width: sigW, align: 'center', lineBreak: false });
+  });
+  y += sigH + 8;
+  doc.fillColor(GRAY_LT).font('Helvetica').fontSize(6)
+     .text('Uso interno — Sistemas · Select Shop MB. Conservar el original firmado en el expediente del solicitante.',
+       MARGIN, y, { width: CW, lineBreak: false });
+  return y + 10;
+}
+
+// Anexo opcional: texto y/o captura (imagen) que agrega quien genera el
+// formato. No se guarda en ningún lado — solo viaja en esta descarga.
+function drawAnnex(doc, ACCENT, folio, { text, image }) {
+  doc.addPage();
+  let y = MARGIN;
+  y = lightHeading(doc, y, `ANEXO — Solicitud ${folio}`, ACCENT);
+  if (text) {
+    doc.font('Helvetica').fontSize(8);
+    String(text).replace(/\r\n/g, '\n').split('\n').forEach((para) => {
+      const line = para.trim() || ' ';
+      const h = doc.heightOfString(line, { width: CW });
+      if (y + h > doc.page.height - MARGIN) { doc.addPage(); y = MARGIN; }
+      doc.fillColor(DARK).font('Helvetica').fontSize(8).text(line, MARGIN, y, { width: CW });
+      y += h + 1;
+    });
+    y += 10;
+  }
+  if (image) {
+    const maxH = doc.page.height - MARGIN - y;
+    if (maxH < 200) { doc.addPage(); y = MARGIN; }
+    const fitH = doc.page.height - MARGIN - y;
+    doc.image(image, MARGIN, y, { fit: [CW, fitH], align: 'center' });
+  }
+}
+
 const SECTION_DRAWERS = {
   gmail: drawGmailSection,
   platform: drawPlatformSection,
@@ -233,7 +322,10 @@ const SECTION_DRAWERS = {
 // Genera el PDF de una solicitud YA AISLADA por tipo (un AccountRequest =
 // un tipo de cuenta) — nunca mezcla datos de otros tipos de la misma
 // solicitud unificada, aunque hayan venido del mismo llenado del formulario.
-function buildAccountRequestPdf(request) {
+// `opts` (solo para el formato para firma, ver POST /:id/formato):
+//   forSignature: recuadros de firma en vez de solo la aceptación electrónica
+//   sistemasSignerName, attachmentText, attachmentImage (Buffer JPG/PNG)
+function buildAccountRequestPdf(request, opts = {}) {
   return new Promise((resolve, reject) => {
     const folio = `${TYPE_PREFIX[request.requestType]}-${String(request._id).slice(-6).toUpperCase()}`;
     const dateStr = formatMx(request.createdAt || new Date(), { day: 'numeric', month: 'long', year: 'numeric' });
@@ -249,12 +341,23 @@ function buildAccountRequestPdf(request) {
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
 
-    const { y: y0, ACCENT } = drawHeader(doc, { request, folio, dateStr });
+    const { y: y0, ACCENT } = drawHeader(doc, { request, folio, dateStr, forSignature: !!opts.forSignature });
     let y = drawApplicantSection(doc, y0, ACCENT, request);
     y = SECTION_DRAWERS[request.requestType](doc, y, ACCENT, request);
     y = drawJustificationSection(doc, y, ACCENT, request);
     y = drawObligationsSection(doc, y, ACCENT);
-    drawSignatureSection(doc, y, ACCENT, request);
+    if (opts.forSignature) {
+      drawSignatureBoxes(doc, y, ACCENT, request, opts.sistemasSignerName || null);
+      if (opts.attachmentText || opts.attachmentImage) {
+        try {
+          drawAnnex(doc, ACCENT, folio, { text: opts.attachmentText, image: opts.attachmentImage });
+        } catch (err) {
+          return reject(Object.assign(new Error('No se pudo agregar la imagen del anexo (usa JPG o PNG)'), { status: 400 }));
+        }
+      }
+    } else {
+      drawSignatureSection(doc, y, ACCENT, request);
+    }
 
     doc.end();
   });
