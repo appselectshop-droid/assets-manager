@@ -228,12 +228,15 @@ async function getTicketEmailRecipients(ticket, appName, employeeOffice, sharedA
 
   const recipients = new Set();
   if (['erp', 'reporte_erp'].includes(ticket.ticketType)) {
-    const erpUsers = await User.find({
-      role: { $ne: 'admin' },
-      canManagePlatformAccountsErp: true,
-      canManageGmailAccounts: false,
-      canManagePlatformAccounts: false,
-    }).select('email');
+    const erpUsers = await User.find({ $or: [
+      {
+        role: { $ne: 'admin' },
+        canManagePlatformAccountsErp: true,
+        canManageGmailAccounts: false,
+        canManagePlatformAccounts: false,
+      },
+      { email: { $in: ERP_TEAM_EMAILS } },
+    ] }).select('email');
     erpUsers.forEach((u) => recipients.add(u.email));
   } else if (sharedAccountResponsibleEmails && sharedAccountResponsibleEmails.length) {
     // Cuenta de uso múltiple con responsable(s) configurado(s) a mano (ver
@@ -312,7 +315,7 @@ function canManageTicket(req, ticket) {
   // 'reporte_erp' (2026-08-10) se trata igual que 'erp' aquí — mismo
   // equipo, mismo criterio de "exclusivo entre ellos".
   const erpTicket = ['erp', 'reporte_erp'].includes(ticket.escalatedToArea || ticket.ticketType);
-  if (erpTicket) return isErpOnlyUser(req.user);
+  if (erpTicket) return isErpTeamUser(req.user);
 
   // Mismo criterio que erpTicket arriba — bug real reportado por el
   // usuario (2026-08-05): el comentario de canViewTicket() ya describía
@@ -432,6 +435,23 @@ function isErpOnlyUser(user) {
     && !!user.canManagePlatformAccountsErp;
 }
 
+// Equipo de ERP aunque la cuenta sea admin (2026-12-28, pedido explícito del
+// usuario: Yocelin/analista.erp pasó a Administradora y dejó de ver sus
+// tickets de ERP, porque isErpOnlyUser() exige role !== 'admin'). Mismo
+// patrón que isVentasUser(): un admin normal que ADEMÁS es dueño de una
+// cola exclusiva — ve todo lo de Sistemas MÁS la cola de ERP, y puede
+// gestionar los tickets de ERP. Por correo (no por permiso) porque Miguel
+// también es admin con permiso de ERP y no es del equipo.
+const ERP_TEAM_EMAILS = [LIDER_ERP_EMAIL, 'analista.erp@selectshop.com.mx'];
+function isErpTeamUser(user) {
+  return isErpOnlyUser(user) || ERP_TEAM_EMAILS.includes(user.email);
+}
+// Cola de ERP: escalado a ERP, o tipo ERP sin escalar a otra área.
+function isErpQueueTicket(ticket) {
+  if (ticket.escalatedToArea) return ticket.escalatedToArea === 'erp';
+  return ['erp', 'reporte_erp'].includes(ticket.ticketType);
+}
+
 // Mismo criterio que isBiOnlyUser() en frontend/src/components/Layout.jsx —
 // pedido explícito del usuario (2026-07-30): BI necesita entrar al sistema
 // para gestionar sus propias solicitudes de "Soporte BI" (Bases de Datos/
@@ -517,6 +537,8 @@ function canViewTicket(req, ticket) {
   // oculta de cualquiera que no sea Miguel, pero Miguel sigue viendo todo
   // lo demás igual que cualquier admin.
   if (ticket.escalatedToArea === 'ventas') return isVentasUser(req.user);
+  // Admin que además es del equipo de ERP (ver isErpTeamUser).
+  if (isErpTeamUser(req.user) && isErpQueueTicket(ticket)) return true;
   // Sistemas (admin normal, incl. becario.sistemas vía canManageTickets):
   // ve todo lo que no sea puramente ERP o BI — salvo que se lo hayan
   // escalado de vuelta explícitamente. Un ticket normal escalado de lado
@@ -630,12 +652,15 @@ function getEscalationTargets(user) {
 // es cada área".
 async function getAreaNotificationTargets(area) {
   if (area === 'erp') {
-    return User.find({
-      role: { $ne: 'admin' },
-      canManagePlatformAccountsErp: true,
-      canManageGmailAccounts: false,
-      canManagePlatformAccounts: false,
-    }).select('_id');
+    return User.find({ $or: [
+      {
+        role: { $ne: 'admin' },
+        canManagePlatformAccountsErp: true,
+        canManageGmailAccounts: false,
+        canManagePlatformAccounts: false,
+      },
+      { email: { $in: ERP_TEAM_EMAILS } },
+    ] }).select('_id');
   }
   if (area === 'bi') return User.find({ email: { $in: BI_EMAILS } }).select('_id');
   if (area === 'ventas') return User.find({ email: VENTAS_EMAIL }).select('_id');
@@ -1913,6 +1938,14 @@ router.get('/', async (req, res) => {
         // es admin normal ADEMÁS de dueño exclusivo de Ventas: ve todo lo
         // de la rama de Sistemas de arriba, MÁS sus tickets de Ventas.
         if (isVentasUser(req.user)) filter.$or.push({ escalatedToArea: 'ventas' });
+        // Admin que además es del equipo de ERP (ver isErpTeamUser) — mismas
+        // 2 condiciones que la rama ERP-only de arriba.
+        if (isErpTeamUser(req.user)) {
+          filter.$or.push(
+            { escalatedToArea: 'erp' },
+            { escalatedToArea: NOT_AREA_ESCALATED, ticketType: { $in: ['erp', 'reporte_erp'] } },
+          );
+        }
       }
     }
     // Pedido explícito del usuario (2026-07-28, ampliando lo que al inicio
@@ -2026,9 +2059,16 @@ router.get('/assignable-users', async (req, res) => {
     // para el equipo de Sistemas: sin esto, nadie podía elegirlo del
     // selector para devolverle un ticket, aunque canManageTicket() ya lo
     // autorizaba de sobra. Reportado por el usuario (2026-08-04).
+    // ERP_TEAM_EMAILS (2026-12-28): el equipo de ERP se puede asignar entre
+    // sí aunque alguno sea admin (ver isErpTeamUser).
     const filter = isErpOnlyUser(req.user)
-      ? { role: { $ne: 'admin' }, canManageGmailAccounts: { $ne: true }, canManagePlatformAccounts: { $ne: true }, canManagePlatformAccountsErp: true }
-      : { $or: [{ role: 'admin' }, { canManageTickets: true }] };
+      ? { $or: [
+        { role: { $ne: 'admin' }, canManageGmailAccounts: { $ne: true }, canManagePlatformAccounts: { $ne: true }, canManagePlatformAccountsErp: true },
+        { email: { $in: ERP_TEAM_EMAILS } },
+      ] }
+      : isErpTeamUser(req.user)
+        ? { $or: [{ role: 'admin' }, { canManageTickets: true }, { email: { $in: ERP_TEAM_EMAILS } }] }
+        : { $or: [{ role: 'admin' }, { canManageTickets: true }] };
     // `email` incluido (no solo para asignar tickets) — CuentasCompartidas.jsx
     // reusa este mismo endpoint para el dropdown de "responsable de soporte"
     // de una cuenta compartida (ver Employee.sharedAccountResponsibleUser).

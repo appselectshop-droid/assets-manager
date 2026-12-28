@@ -43,10 +43,15 @@ export function isTicketMaintenanceUser(user) {
 // encontrado el 2026-08-19 al construir el permiso de mantenimiento de
 // abajo. `isErpOnlyUser`/`isBiOnlyUser` se reciben como parámetro (viven en
 // components/Layout.jsx) para no crear un import circular.
+// Equipo de ERP aunque la cuenta sea admin — ver isErpTeamUser() en
+// backend/src/routes/tickets.js (2026-12-28).
+const ERP_TEAM_EMAILS = ['lider.erp@selectshop.com.mx', 'analista.erp@selectshop.com.mx'];
+
 export function canManageTicketClient(currentUser, ticket, isErpOnlyUser, isBiOnlyUser) {
   if (currentUser.email === GERENTE_SISTEMAS_EMAIL || currentUser.canViewManagerDashboard) return true;
   const erpTicket = ['erp', 'reporte_erp'].includes(ticket.escalatedToArea || ticket.ticketType);
-  if (erpTicket) return isErpOnlyUser(currentUser);
+  // ERP_TEAM_EMAILS: mismo criterio que isErpTeamUser() en el backend.
+  if (erpTicket) return isErpOnlyUser(currentUser) || ERP_TEAM_EMAILS.includes(currentUser.email);
   const biTicket = (ticket.escalatedToArea || ticket.ticketType) === 'soporte_bi';
   if (biTicket) return isBiOnlyUser(currentUser);
   if (ticket.escalatedToArea === 'ventas') return isVentasUser(currentUser);

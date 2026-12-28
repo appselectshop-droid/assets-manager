@@ -26,6 +26,15 @@ Cada vez que se haga un cambio relevante (feature, fix, refactor, cambio de infr
 - **Commit(s):** hash(es) corto(s).
 ```
 
+### 2026-12-28 — FIX: Yocelin (analista.erp) como Administradora sigue viendo la cola de ERP
+
+Reporte del usuario: "le cambié el rol a Yoselin, pero no ve sus tickets que ya tenía en su rol de ERP". Causa: el equipo de ERP se reconocía solo con `isErpOnlyUser()` (role !== 'admin' + solo permiso ERP); al pasarla a `admin` la app la trató como Sistemas, que tiene excluida la cola de ERP. Confirmado solo leyendo su usuario en producción (role 'admin' desde 2026-12-28); no se escribió nada en la BD.
+
+- Nuevo `isErpTeamUser()` en `backend/src/routes/tickets.js`: ERP-only **o** correo en `ERP_TEAM_EMAILS` (lider.erp, analista.erp). Mismo patrón que `isVentasUser()`: admin normal que además es dueño de la cola de ERP. Por correo y no por permiso porque Miguel también es admin con permiso ERP y no es del equipo.
+- Aplicado en: `canViewTicket`, `canManageTicket`, listado `GET /tickets` (agrega la cola ERP a la rama de Sistemas), destinatarios de correo/push de tickets ERP, y `GET /tickets/assignable-users` (el equipo ERP se puede asignar entre sí). Frontend: `canManageTicketClient` en `ticketShared.js`.
+- No cambia: los destinos de "Escalar" de Yocelin ahora son los de Sistemas (dependen del usuario, no del ticket).
+- Commit(s): (pendiente)
+
 ### 2026-12-28 — Solicitudes de Cuentas: formato para firma con anexo (texto/captura)
 
 Pedido del usuario: "también en solicitud de cuentas exista el pdf y con firmas de autorización, y yo pueda adjuntarle una captura o texto como adjunto".
