@@ -33,7 +33,7 @@ Reporte del usuario: "le cambié el rol a Yoselin, pero no ve sus tickets que ya
 - Nuevo `isErpTeamUser()` en `backend/src/routes/tickets.js`: ERP-only **o** correo en `ERP_TEAM_EMAILS` (lider.erp, analista.erp). Mismo patrón que `isVentasUser()`: admin normal que además es dueño de la cola de ERP. Por correo y no por permiso porque Miguel también es admin con permiso ERP y no es del equipo.
 - Aplicado en: `canViewTicket`, `canManageTicket`, listado `GET /tickets` (agrega la cola ERP a la rama de Sistemas), destinatarios de correo/push de tickets ERP, y `GET /tickets/assignable-users` (el equipo ERP se puede asignar entre sí). Frontend: `canManageTicketClient` en `ticketShared.js`.
 - No cambia: los destinos de "Escalar" de Yocelin ahora son los de Sistemas (dependen del usuario, no del ticket).
-- Commit(s): (pendiente)
+- Commit(s): 80bb114
 
 ### 2026-12-28 — Solicitudes de Cuentas: formato para firma con anexo (texto/captura)
 
@@ -43,7 +43,7 @@ Pedido del usuario: "también en solicitud de cuentas exista el pdf y con firmas
 - Se genera al vuelo: no se guarda ni el PDF ni el anexo (el PDF original guardado al enviar la solicitud no cambia).
 - Botón "📝 Para firma" en cada fila de Solicitudes de Cuentas (y de ERP, mismo componente) → ventana para escribir el texto y elegir o pegar (Ctrl+V) la captura.
 - Archivos: `backend/src/utils/accountRequestPdf.js`, `backend/src/routes/accountRequests.js`, `frontend/src/pages/AccountRequests.jsx`.
-- Commit(s): (pendiente)
+- Commit(s): ec51c40
 
 ### 2026-12-23 — FIX: justificación cortada en el formato para firma de Recursos
 
